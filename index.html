@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,9 +8,12 @@
   <meta name="description" content="Sistem pencatatan amal yaumi harian guru SDIT Ihsanul Amal Alabio." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
 
   <div class="bg-pattern"></div>
@@ -22,21 +26,30 @@
   <section id="page-home" class="page active">
     <div class="page-inner">
 
+      <div class="page-topbar">
+        <span class="school-pill">SDIT Ihsanul Amal</span>
+        <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" title="Ganti Tema (Siang / Malam)"
+          aria-label="Ganti Tema">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
+
       <div class="hero">
         <div class="logo-wrap">
           <svg class="logo-svg" viewBox="0 0 100 100" fill="none">
-            <circle cx="50" cy="50" r="48" stroke="url(#g1)" stroke-width="1.5"/>
+            <circle cx="50" cy="50" r="48" stroke="url(#g1)" stroke-width="1.5" />
             <!-- Bintang 8 sudut (pola islami) -->
-            <path d="M50 10 L55 38 L78 22 L62 42 L90 50 L62 58 L78 78 L55 62 L50 90 L45 62 L22 78 L38 58 L10 50 L38 42 L22 22 L45 38 Z"
-                  fill="url(#g1)" opacity="0.15"/>
+            <path
+              d="M50 10 L55 38 L78 22 L62 42 L90 50 L62 58 L78 78 L55 62 L50 90 L45 62 L22 78 L38 58 L10 50 L38 42 L22 22 L45 38 Z"
+              fill="url(#g1)" opacity="0.15" />
             <!-- Bulan sabit -->
-            <path d="M50 22 A28 28 0 1 0 50 78 A20 20 0 1 1 50 22 Z" fill="url(#g1)" opacity="0.6"/>
+            <path d="M50 22 A28 28 0 1 0 50 78 A20 20 0 1 1 50 22 Z" fill="url(#g1)" opacity="0.6" />
             <!-- Bintang kecil -->
-            <polygon points="70,38 72,44 78,44 73,48 75,54 70,50 65,54 67,48 62,44 68,44" fill="url(#g1)"/>
+            <polygon points="70,38 72,44 78,44 73,48 75,54 70,50 65,54 67,48 62,44 68,44" fill="url(#g1)" />
             <defs>
               <linearGradient id="g1" x1="0" y1="0" x2="100" y2="100">
-                <stop offset="0%" stop-color="#f7e07a"/>
-                <stop offset="100%" stop-color="#c8960c"/>
+                <stop offset="0%" stop-color="#f7e07a" />
+                <stop offset="100%" stop-color="#c8960c" />
               </linearGradient>
             </defs>
           </svg>
@@ -53,7 +66,7 @@
         <p class="card-sub">Pengisian amal yaumi harian — cukup satu klik per hari.</p>
 
         <div class="field">
-          <label class="field-label" for="select-guru">Nama Guru / Staf</label>
+          <label class="field-label" for="custom-select-trigger">Nama Guru / Staf</label>
           <div class="custom-select-wrap" id="custom-select-wrap">
             <!-- Native select (kept for accessibility & fallback) -->
             <select id="select-guru" class="sr-only" tabindex="-1">
@@ -61,10 +74,12 @@
             </select>
 
             <!-- Custom Trigger Button -->
-            <button type="button" class="custom-select-trigger" id="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <button type="button" class="custom-select-trigger" id="custom-select-trigger" aria-haspopup="listbox"
+              aria-expanded="false">
               <div class="cs-avatar" id="cs-avatar">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
-                  <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                  <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                    clip-rule="evenodd" />
                 </svg>
               </div>
               <div class="cs-info">
@@ -72,7 +87,9 @@
               </div>
               <div class="cs-caret">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
-                  <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                  <path fill-rule="evenodd"
+                    d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                    clip-rule="evenodd" />
                 </svg>
               </div>
             </button>
@@ -80,12 +97,15 @@
             <!-- Custom Dropdown Menu -->
             <div class="custom-select-dropdown" id="custom-select-dropdown" role="listbox">
               <div class="cs-search-wrap">
-                <svg class="cs-search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
-                  <circle cx="9" cy="9" r="6"/>
-                  <path d="M15 15l3 3"/>
+                <svg class="cs-search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"
+                  width="15" height="15">
+                  <circle cx="9" cy="9" r="6" />
+                  <path d="M15 15l3 3" />
                 </svg>
-                <input type="text" id="cs-search-input" class="cs-search-input" placeholder="Cari nama guru / staf..." autocomplete="off" />
-                <button type="button" id="cs-search-clear" class="cs-search-clear" title="Hapus pencarian">&times;</button>
+                <input type="text" id="cs-search-input" class="cs-search-input" placeholder="Cari nama guru / staf..."
+                  autocomplete="off" />
+                <button type="button" id="cs-search-clear" class="cs-search-clear"
+                  title="Hapus pencarian">&times;</button>
               </div>
               <div class="cs-options-list" id="cs-options-list">
                 <!-- Diisi otomatis oleh JavaScript -->
@@ -100,12 +120,12 @@
         <button id="btn-next-home" class="btn btn-gold" disabled>
           Lanjut
           <svg class="btn-arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M4 10h12M11 5l5 5-5 5"/>
+            <path d="M4 10h12M11 5l5 5-5 5" />
           </svg>
         </button>
       </div>
 
-      <p class="page-footer">Tahun Ajaran 2026 / 2027</p>
+      <p class="page-footer">v2.5 • SDIT Ihsanul Amal Alabio</p>
     </div>
   </section>
 
@@ -118,72 +138,106 @@
       <div class="topbar">
         <button id="btn-back-isi" class="btn-ghost">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" width="16">
-            <path d="M16 10H4M9 15l-5-5 5-5"/>
+            <path d="M16 10H4M9 15l-5-5 5-5" />
           </svg>
           Kembali
         </button>
-        <div class="topbar-guru" id="display-guru">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="14">
-            <circle cx="10" cy="7" r="4"/>
-            <path d="M2 17c0-4 3.6-7 8-7s8 3 8 7"/>
-          </svg>
-          <span id="display-guru-name"></span>
+        <div class="topbar-actions">
+          <div class="topbar-guru" id="display-guru">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="14">
+              <circle cx="10" cy="7" r="4" />
+              <path d="M2 17c0-4 3.6-7 8-7s8 3 8 7" />
+            </svg>
+            <span id="display-guru-name"></span>
+          </div>
+          <button type="button" class="theme-toggle-btn" id="theme-toggle-btn-2" title="Ganti Tema (Siang / Malam)"
+            aria-label="Ganti Tema">
+            <span class="theme-icon">🌙</span>
+          </button>
         </div>
       </div>
 
       <!-- Pilih Tanggal -->
       <div class="section-block">
         <div class="section-label">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="16">
-            <rect x="2" y="4" width="16" height="14" rx="2"/>
-            <path d="M6 2v4M14 2v4M2 9h16"/>
-          </svg>
-          Tanggal Pengisian
-        </div>
-
-        <div class="date-picker-row">
-          <button class="date-nav-btn" id="btn-date-prev" title="Tanggal sebelumnya">&#8249;</button>
-          <div class="date-display" id="date-display">
-            <span class="date-day" id="date-day"></span>
-            <span class="date-info" id="date-info"></span>
+          <div class="section-label-title">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="16">
+              <rect x="2" y="4" width="16" height="14" rx="2" />
+              <path d="M6 2v4M14 2v4M2 9h16" />
+            </svg>
+            <span>Tanggal Pengisian</span>
           </div>
-          <button class="date-nav-btn" id="btn-date-next" title="Tanggal berikutnya">&#8250;</button>
+          <div class="date-mode-tabs" role="tablist" aria-label="Mode Tanggal">
+            <button type="button" class="date-mode-btn active" id="mode-single-btn" role="tab" aria-selected="true">1
+              Hari</button>
+            <button type="button" class="date-mode-btn" id="mode-multi-btn" role="tab" aria-selected="false">Banyak
+              Hari</button>
+          </div>
         </div>
 
-        <div class="date-shortcuts">
-          <button class="chip" id="chip-today">Hari Ini</button>
-          <button class="chip" id="chip-yesterday">Kemarin</button>
-          <input type="date" id="input-date" class="date-input-hidden" />
-          <button class="chip" id="chip-pick">Pilih Tanggal&#8230;</button>
+        <!-- Mode 1 Hari -->
+        <div id="date-single-panel">
+          <div class="date-picker-row">
+            <button type="button" class="date-nav-btn" id="btn-date-prev" title="Tanggal sebelumnya">&#8249;</button>
+            <div class="date-display" id="date-display">
+              <span class="date-day" id="date-day"></span>
+              <span class="date-info" id="date-info"></span>
+            </div>
+            <button type="button" class="date-nav-btn" id="btn-date-next" title="Tanggal berikutnya">&#8250;</button>
+          </div>
+
+          <div class="date-shortcuts">
+            <button type="button" class="chip" id="chip-today">Hari Ini</button>
+            <button type="button" class="chip" id="chip-yesterday">Kemarin</button>
+            <input type="date" id="input-date" class="date-input-hidden" />
+            <button type="button" class="chip" id="chip-pick">Pilih Tanggal&#8230;</button>
+          </div>
+        </div>
+
+        <!-- Mode Banyak Hari (Multi-Date) -->
+        <div id="date-multi-panel" class="multi-panel hidden">
+          <div class="multi-panel-head">
+            <span class="multi-month-title" id="multi-month-title">Bulan Ini</span>
+            <span class="amal-count-badge" id="multi-count-badge">0 hari dipilih</span>
+          </div>
+
+          <div class="multi-quick-row">
+            <button type="button" class="chip" id="btn-multi-range" title="Klik tanggal awal lalu tanggal akhir">Pilih
+              Rentang</button>
+            <button type="button" class="chip" id="btn-multi-7days">7 Hari Terakhir</button>
+            <button type="button" class="chip" id="btn-multi-all">Semua s/d Hari Ini</button>
+            <button type="button" class="chip chip-danger" id="btn-multi-clear">Bersihkan</button>
+          </div>
+
+          <div class="multi-cal-weekdays">
+            <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+          </div>
+          <div class="multi-cal-grid" id="multi-cal-grid">
+            <!-- generated by JS -->
+          </div>
+
+          <p class="multi-summary" id="multi-selected-summary">
+            Tap tanggal untuk memilih beberapa hari sekaligus.
+          </p>
         </div>
       </div>
 
-      <!-- 4 Amal Cards -->
+      <!-- 4 Amal Cards (1-Kolom Rapi & Nyaman) -->
       <div class="section-block">
         <div class="section-label">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="16">
-            <path d="M5 13l4 4L19 7"/>
-          </svg>
-          Amal Yaumi &#8212; <span id="label-amal-count">0 / 4 diisi</span>
-        </div>
-
-        <!-- Mode Toggle -->
-        <div class="mode-toggle">
-          <button class="mode-btn active" id="mode-btn-lengkap">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="13">
-              <path d="M2 8h12M2 4h12M2 12h12"/>
+          <div class="section-label-title">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="16">
+              <path d="M5 13l4 4L19 7" />
             </svg>
-            Mode Lengkap
-          </button>
-          <button class="mode-btn" id="mode-btn-pilihan">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="13">
-              <rect x="1" y="1" width="6" height="6" rx="1"/>
-              <path d="M4 4l1.5 1.5L8 3M10 4h5M10 8h5M10 12h5"/>
-            </svg>
-            Mode Pilihan
-          </button>
+            <span>Amal Yaumi</span>
+          </div>
+          <div class="amal-label-actions">
+            <button type="button" class="btn-quick-ya" id="btn-all-ya" title="Tandai semua amal sebagai Ya">
+              ✓ Semua Ya
+            </button>
+            <span class="amal-count-badge" id="label-amal-count">0 / 4 dipilih</span>
+          </div>
         </div>
-        <p class="mode-desc" id="mode-desc">Wajib mengisi semua 4 amal sebelum mengirim.</p>
 
         <div class="amal-cards" id="amal-cards">
           <!-- generated by JS -->
@@ -200,13 +254,15 @@
       <!-- Submit -->
       <button id="btn-submit" class="btn btn-submit-main" disabled>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" width="18">
-          <path d="M18 2L9 11M18 2l-6 16-3-7-7-3 16-6z"/>
+          <path d="M18 2L9 11M18 2l-6 16-3-7-7-3 16-6z" />
         </svg>
-        <span>Kirim ke Spreadsheet</span>
+        <span id="submit-btn-text">Kirim Amal Yaumi</span>
         <span class="submit-badge" id="submit-badge">0/4</span>
       </button>
 
-      <p class="submit-note" id="submit-note">Isi semua 4 amal terlebih dahulu.</p>
+      <p class="submit-note" id="submit-note">Pilih minimal 1 amal untuk dikirim.</p>
+
+      <p class="page-footer" style="margin-top:14px;">v2.5 • SDIT Ihsanul Amal Alabio</p>
 
     </div>
   </section>
@@ -219,12 +275,13 @@
       <div class="sukses-wrap">
         <div class="sukses-icon">
           <svg viewBox="0 0 80 80" fill="none">
-            <circle cx="40" cy="40" r="38" stroke="url(#gs)" stroke-width="2"/>
-            <path d="M22 40 L34 52 L58 28" stroke="url(#gs)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="40" cy="40" r="38" stroke="url(#gs)" stroke-width="2" />
+            <path d="M22 40 L34 52 L58 28" stroke="url(#gs)" stroke-width="4" stroke-linecap="round"
+              stroke-linejoin="round" />
             <defs>
               <linearGradient id="gs" x1="0" y1="0" x2="80" y2="80">
-                <stop offset="0%" stop-color="#4ade80"/>
-                <stop offset="100%" stop-color="#16a34a"/>
+                <stop offset="0%" stop-color="#4ade80" />
+                <stop offset="100%" stop-color="#16a34a" />
               </linearGradient>
             </defs>
           </svg>
@@ -235,12 +292,13 @@
         <button id="btn-isi-lagi" class="btn btn-gold" style="width:100%;margin-top:8px;">
           Isi Hari Lain
           <svg class="btn-arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M4 10h12M11 5l5 5-5 5"/>
+            <path d="M4 10h12M11 5l5 5-5 5" />
           </svg>
         </button>
         <button id="btn-ganti-guru" class="btn btn-ghost-full">
           Ganti Nama Guru
         </button>
+        <p class="page-footer" style="margin-top:16px;">v2.5 • SDIT Ihsanul Amal Alabio</p>
       </div>
     </div>
   </section>
@@ -259,4 +317,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>
