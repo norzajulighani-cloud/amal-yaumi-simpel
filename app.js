@@ -16,7 +16,13 @@ const CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbzNabEbzqLFDW4CD2Lf3-mj6JuOcyZ5SG0_QMc3v-UhG8EvIJrujRWBftRvjQw1-Qzr/exec',
 
   /**
-   * Spreadsheet ID untuk tiap jenis amal (bulan Oktober).
+   * Sinkronkan daftar nama guru dari Google Sheets (?action=getNama).
+   * Set false agar web hanya menampilkan daftar nama yang ditentukan di NAMA_FALLBACK.
+   */
+  SYNC_NAMA_FROM_GAS: false,
+
+  /**
+   * Spreadsheet ID untuk tiap jenis amal.
    * Ini akan dikirim ke GAS, GAS yang menentukan sheetnya.
    */
   SPREADSHEET_IDS: {
@@ -28,49 +34,28 @@ const CONFIG = {
 };
 
 // ──────────────────────────────────────────────────────────────
-// 👥  DAFTAR GURU — 27 nama (hardcode sebagai sumber utama)
-//     GAS tetap dicoba untuk ambil nama terbaru dari spreadsheet.
+// 👥  DAFTAR GURU — 7 nama aktif Ikhwan pada web Amal Yaumi Simpel
 // ──────────────────────────────────────────────────────────────
 
 const NAMA_FALLBACK = [
-  'Abdul Halim, S.Pd.I., Gr',
   'Abdurrahman',
-  'Ahmad Fauzi, S.Pd',
-  'Ahmad Hasbiyanor, S.Pd',
-  'Ahmad Khuwailid, S.E',
   'Ahmad Rabiannor, S.Pd.I., Gr',
-  'Ahmad Ridhani, S.Pd',
-  'Ahdy Anugerah Putera, S.Kom',
   'Aulia Rahman',
-  'Fahrianor, S.Pd',
-  'Ilhamnor, S.Pd',
-  'Johan Amrullah, AR',
   'M. Hidayatullah, S.Pd',
   'M.Yasir',
   'Muhammad Azma Musyayid, S.Pd',
-  'Muhammad Hamidi, S.Pd',
-  'Muhammad Kifli, S.H',
-  'Muhammad Noor',
-  'Muhammad Raihan Islami, S.Pd',
-  'Muhammad Syahid, S.Pd., Gr',
-  'Nasrullah, S,Pd',
   'Nor Zajuli Ghani',
-  'Ramadhan, S.Pd.I., Gr',
-  'Riadi, S.H., Gr',
-  'Riduansyah, S.Sos., Gr',
-  'Rudi, S.Pd',
-  'Subhannor, S. Pd',
 ];
 
 let DAFTAR_GURU = [...NAMA_FALLBACK];
 
 /**
- * Coba ambil nama guru dari GAS (untuk sinkronisasi dengan spreadsheet).
- * Jika gagal (misal dibuka dari file://), gunakan NAMA_FALLBACK.
+ * Ambil daftar nama guru.
+ * Jika CONFIG.SYNC_NAMA_FROM_GAS = false, langsung gunakan NAMA_FALLBACK
+ * agar daftar nama di web tetap sesuai daftar aktif (7 nama).
  */
 async function fetchDaftarGuru() {
-  if (location.protocol === 'file:') {
-    console.info('Mode file://: pakai daftar nama lokal.');
+  if (!CONFIG.SYNC_NAMA_FROM_GAS || location.protocol === 'file:') {
     DAFTAR_GURU = [...NAMA_FALLBACK];
     return false;
   }
