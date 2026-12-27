@@ -136,10 +136,29 @@ const AMAL_LIST = [
 // ──────────────────────────────────────────────────────────────
 
 const STATE = {
-  guru:    '',
-  tanggal: new Date(),
-  answers: {},
+  guru:         '',
+  tanggal:      new Date(),
+  dateMode:     'single', // 'single' | 'multi'
+  selectedDays: [],
+  rangeMode:    false,
+  rangeAnchor:  null,
+  answers:      {},
+  isSubmitting: false,
 };
+
+const STORAGE_KEYS = {
+  THEME: 'amal_theme',
+  GURU:  'amal_guru',
+};
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // ──────────────────────────────────────────────────────────────
 // 🛠️  UTILITAS TANGGAL
@@ -239,6 +258,7 @@ function setupCustomSelect() {
   if (!wrap) return;
 
   const trigger = document.getElementById('custom-select-trigger');
+  const dropdown = document.getElementById('custom-select-dropdown');
   const searchInput = document.getElementById('cs-search-input');
   const searchClear = document.getElementById('cs-search-clear');
   const optionsList = document.getElementById('cs-options-list');
@@ -248,17 +268,45 @@ function setupCustomSelect() {
   const selNative = document.getElementById('select-guru');
   const btnNext = document.getElementById('btn-next-home');
 
+  let filteredNames = [];
+  let focusedIndex = -1;
+
+  function positionDropdown() {
+    if (!wrap.classList.contains('is-open')) return;
+    const rect = trigger.getBoundingClientRect();
+    const margin = 14;
+    const spaceBelow = window.innerHeight - rect.bottom - margin;
+    const spaceAbove = rect.top - margin;
+
+    const shouldDropUp = spaceBelow < 270 && spaceAbove > spaceBelow;
+    wrap.classList.toggle('drop-up', shouldDropUp);
+
+    const availSpace = shouldDropUp ? spaceAbove : spaceBelow;
+    const maxListHeight = Math.min(260, Math.max(130, availSpace - 78));
+    optionsList.style.maxHeight = maxListHeight + 'px';
+  }
+
+  function updateFocusHighlight() {
+    const items = optionsList.querySelectorAll('.cs-option');
+    items.forEach((el, idx) => {
+      const isFocused = idx === focusedIndex;
+      el.classList.toggle('is-focused', isFocused);
+      if (isFocused) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
   function renderOptions(filter = '') {
     optionsList.innerHTML = '';
     const q = filter.trim().toLowerCase();
-    let count = 0;
+    filteredNames = DAFTAR_GURU.filter(nama => !q || nama.toLowerCase().includes(q));
+    focusedIndex = -1;
 
-    DAFTAR_GURU.forEach(nama => {
-      if (q && !nama.toLowerCase().includes(q)) return;
-      count++;
-
+    filteredNames.forEach((nama, idx) => {
       const isSelected = (STATE.guru === nama || selNative.value === nama);
       const initials = getInitials(nama);
+      if (isSelected) focusedIndex = idx;
 
       const item = document.createElement('div');
       item.className = 'cs-option' + (isSelected ? ' selected' : '');
@@ -267,8 +315,8 @@ function setupCustomSelect() {
       item.dataset.value = nama;
 
       item.innerHTML = `
-        <span class="cs-opt-initials">${initials}</span>
-        <span class="cs-opt-name">${nama}</span>
+        <span class="cs-opt-initials">${escapeHtml(initials)}</span>
+        <span class="cs-opt-name">${escapeHtml(nama)}</span>
         <svg class="cs-opt-check" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
           <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
         </svg>
@@ -282,15 +330,16 @@ function setupCustomSelect() {
       optionsList.appendChild(item);
     });
 
-    emptyMsg.classList.toggle('visible', count === 0);
+    emptyMsg.classList.toggle('visible', filteredNames.length === 0);
   }
 
-  function selectGuru(nama) {
+  function selectGuru(nama, persist = true) {
     STATE.guru = nama;
     selNative.value = nama;
     btnNext.disabled = !nama;
 
     if (nama) {
+      if (persist) localStorage.setItem(STORAGE_KEYS.GURU, nama);
       selectedText.textContent = nama;
       selectedText.classList.remove('is-placeholder');
       avatar.textContent = getInitials(nama);
@@ -309,11 +358,16 @@ function setupCustomSelect() {
   function openDropdown() {
     wrap.classList.add('is-open');
     trigger.setAttribute('aria-expanded', 'true');
-    if (searchInput) searchInput.focus();
+    positionDropdown();
+    if (searchInput) {
+      searchInput.focus();
+    }
+    const selectedEl = optionsList.querySelector('.cs-option.selected');
+    if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
   }
 
   function closeDropdown() {
-    wrap.classList.remove('is-open');
+    wrap.classList.remove('is-open', 'drop-up');
     trigger.setAttribute('aria-expanded', 'false');
     if (searchInput) {
       searchInput.value = '';
@@ -327,28 +381,73 @@ function setupCustomSelect() {
     else openDropdown();
   }
 
-  // Event trigger
-  trigger.onclick = (e) => {
-    e.stopPropagation();
-    toggleDropdown();
+  wrap._refreshSelection = () => {
+    selectGuru(STATE.guru || '', false);
   };
 
-  // Search input filter
+  if (wrap.dataset.initialized === '1') {
+    wrap._refreshSelection();
+    return;
+  }
+  wrap.dataset.initialized = '1';
+
+  // Event trigger
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDropdown();
+  });
+
+  // Search input filter & keyboard nav
   if (searchInput) {
-    searchInput.oninput = () => {
+    searchInput.addEventListener('input', () => {
       const val = searchInput.value;
       if (searchClear) searchClear.classList.toggle('visible', val.length > 0);
       renderOptions(val);
-    };
+      positionDropdown();
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filteredNames.length > 0) {
+          focusedIndex = (focusedIndex + 1) % filteredNames.length;
+          updateFocusHighlight();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filteredNames.length > 0) {
+          focusedIndex = focusedIndex <= 0 ? filteredNames.length - 1 : focusedIndex - 1;
+          updateFocusHighlight();
+        }
+      } else if (e.key === 'Enter') {
+        if (wrap.classList.contains('is-open') && filteredNames.length > 0) {
+          e.preventDefault();
+          const idx = focusedIndex >= 0 ? focusedIndex : 0;
+          selectGuru(filteredNames[idx]);
+          closeDropdown();
+        }
+      }
+    });
   }
 
   if (searchClear) {
-    searchClear.onclick = () => {
+    searchClear.addEventListener('click', () => {
       searchInput.value = '';
       searchClear.classList.remove('visible');
       renderOptions('');
       searchInput.focus();
-    };
+    });
+  }
+
+  if (dropdown) {
+    dropdown.addEventListener('click', (e) => e.stopPropagation());
+  }
+
+  // Reposition on viewport resize or page scroll while open
+  window.addEventListener('resize', positionDropdown);
+  const pageHome = document.getElementById('page-home');
+  if (pageHome) {
+    pageHome.addEventListener('scroll', positionDropdown, { passive: true });
   }
 
   // Close on outside click
@@ -367,7 +466,7 @@ function setupCustomSelect() {
   });
 
   // Initial population
-  selectGuru(STATE.guru || '');
+  selectGuru(STATE.guru || '', false);
 }
 
 function initPageHome() {
@@ -382,15 +481,27 @@ function initPageHome() {
     sel.appendChild(opt);
   });
 
-  // Restore last selection
+  // Restore last selection from state or localStorage
+  if (!STATE.guru) {
+    const savedGuru = localStorage.getItem(STORAGE_KEYS.GURU);
+    if (savedGuru && DAFTAR_GURU.includes(savedGuru)) {
+      STATE.guru = savedGuru;
+    }
+  }
+
   if (STATE.guru) sel.value = STATE.guru;
   btn.disabled = !sel.value;
 
-  sel.onchange = () => { btn.disabled = !sel.value; };
+  sel.onchange = () => {
+    STATE.guru = sel.value;
+    if (STATE.guru) localStorage.setItem(STORAGE_KEYS.GURU, STATE.guru);
+    btn.disabled = !sel.value;
+  };
 
   btn.onclick = () => {
     if (!sel.value && !STATE.guru) return;
     STATE.guru = STATE.guru || sel.value;
+    localStorage.setItem(STORAGE_KEYS.GURU, STATE.guru);
     initPageIsi();
     goTo('page-isi');
   };
@@ -405,6 +516,10 @@ function initPageHome() {
 
 function initPageIsi() {
   STATE.answers = {};
+  STATE.dateMode = 'single';
+  STATE.selectedDays = [];
+  STATE.rangeMode = false;
+  STATE.rangeAnchor = null;
 
   // Nama guru di topbar
   document.getElementById('display-guru-name').textContent = STATE.guru;
@@ -414,7 +529,153 @@ function initPageIsi() {
     STATE.tanggal = today();
   }
 
+  syncDateModeUI();
   renderDateDisplay();
+  renderMultiCalendar();
+  buildAmalCards();
+  updateProgress();
+  updateSubmitBtn();
+}
+
+function setDateMode(mode) {
+  if (STATE.dateMode === mode) return;
+  STATE.dateMode = mode;
+  STATE.rangeMode = false;
+  STATE.rangeAnchor = null;
+
+  if (mode === 'multi' && STATE.selectedDays.length === 0) {
+    // Default pilih tanggal yang sedang aktif di mode 1 hari agar terasa natural
+    const curDay = STATE.tanggal.getDate();
+    const maxDay = today().getDate();
+    if (curDay >= 1 && curDay <= maxDay) {
+      STATE.selectedDays = [curDay];
+    }
+  }
+
+  syncDateModeUI();
+  renderMultiCalendar();
+  updateSubmitBtn();
+}
+
+function syncDateModeUI() {
+  const isMulti = STATE.dateMode === 'multi';
+  document.getElementById('mode-single-btn').classList.toggle('active', !isMulti);
+  document.getElementById('mode-single-btn').setAttribute('aria-selected', String(!isMulti));
+  document.getElementById('mode-multi-btn').classList.toggle('active', isMulti);
+  document.getElementById('mode-multi-btn').setAttribute('aria-selected', String(isMulti));
+
+  document.getElementById('date-single-panel').classList.toggle('hidden', isMulti);
+  document.getElementById('date-multi-panel').classList.toggle('hidden', !isMulti);
+}
+
+function formatDayList(days) {
+  if (!days || days.length === 0) return '';
+  const sorted = [...days].sort((a, b) => a - b);
+  const parts = [];
+  let start = sorted[0];
+  let end = sorted[0];
+
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+    } else {
+      parts.push(start === end ? `${start}` : (end === start + 1 ? `${start}, ${end}` : `${start}–${end}`));
+      start = end = sorted[i];
+    }
+  }
+  parts.push(start === end ? `${start}` : (end === start + 1 ? `${start}, ${end}` : `${start}–${end}`));
+  return parts.join(', ');
+}
+
+function renderMultiCalendar() {
+  const now = today();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const maxDay = now.getDate();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = new Date(year, month, 1).getDay();
+
+  document.getElementById('multi-month-title').textContent = `${BULAN[month]} ${year}`;
+  document.getElementById('multi-count-badge').textContent = `${STATE.selectedDays.length} hari dipilih`;
+
+  const rangeBtn = document.getElementById('btn-multi-range');
+  if (rangeBtn) {
+    rangeBtn.classList.toggle('active', STATE.rangeMode);
+  }
+
+  const grid = document.getElementById('multi-cal-grid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < firstWeekday; i++) {
+    const spacer = document.createElement('div');
+    spacer.className = 'multi-cal-spacer';
+    grid.appendChild(spacer);
+  }
+
+  const selectedSet = new Set(STATE.selectedDays);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'multi-cal-day';
+    btn.textContent = d;
+
+    if (d > maxDay) {
+      btn.disabled = true;
+    } else {
+      if (d === maxDay) btn.classList.add('is-today');
+      if (selectedSet.has(d)) btn.classList.add('is-selected');
+      if (STATE.rangeMode && STATE.rangeAnchor === d) btn.classList.add('is-range-anchor');
+
+      btn.addEventListener('click', () => handleMultiDayClick(d));
+    }
+
+    grid.appendChild(btn);
+  }
+
+  const summaryEl = document.getElementById('multi-selected-summary');
+  if (STATE.rangeMode && STATE.rangeAnchor !== null) {
+    summaryEl.textContent = `Pilih tanggal akhir rentang (awal: tgl ${STATE.rangeAnchor} ${BULAN[month]}).`;
+  } else if (STATE.rangeMode) {
+    summaryEl.textContent = 'Mode Rentang aktif: klik tanggal awal, lalu klik tanggal akhir.';
+  } else if (STATE.selectedDays.length === 0) {
+    summaryEl.textContent = 'Tap tanggal untuk memilih beberapa hari sekaligus.';
+  } else {
+    summaryEl.textContent = `Dipilih: tgl ${formatDayList(STATE.selectedDays)} ${BULAN[month]} ${year}`;
+  }
+}
+
+function handleMultiDayClick(day) {
+  if (STATE.rangeMode) {
+    if (STATE.rangeAnchor === null) {
+      STATE.rangeAnchor = day;
+      renderMultiCalendar();
+      return;
+    }
+    const start = Math.min(STATE.rangeAnchor, day);
+    const end = Math.max(STATE.rangeAnchor, day);
+    const merged = new Set(STATE.selectedDays);
+    for (let d = start; d <= end; d++) merged.add(d);
+    STATE.selectedDays = Array.from(merged).sort((a, b) => a - b);
+    STATE.rangeAnchor = null;
+    STATE.rangeMode = false;
+  } else {
+    const idx = STATE.selectedDays.indexOf(day);
+    if (idx >= 0) {
+      STATE.selectedDays.splice(idx, 1);
+    } else {
+      STATE.selectedDays.push(day);
+      STATE.selectedDays.sort((a, b) => a - b);
+    }
+  }
+
+  renderMultiCalendar();
+  updateSubmitBtn();
+}
+
+function selectAllYa() {
+  AMAL_LIST.forEach(amal => {
+    STATE.answers[amal.id] = 'Y';
+  });
   buildAmalCards();
   updateProgress();
   updateSubmitBtn();
@@ -531,12 +792,30 @@ function updateProgress() {
 function updateSubmitBtn() {
   const filled  = Object.keys(STATE.answers).length;
   const btn     = document.getElementById('btn-submit');
+  const btnText = document.getElementById('submit-btn-text');
   const note    = document.getElementById('submit-note');
 
-  // Bebas pilih berapa saja, minimal 1 amal untuk submit
-  btn.disabled = filled < 1;
-  note.style.opacity = filled >= 1 ? '0' : '1';
-  note.textContent = 'Pilih minimal 1 amal untuk dikirim.';
+  const isMulti = STATE.dateMode === 'multi';
+  const daysCount = STATE.selectedDays.length;
+
+  if (isMulti) {
+    btn.disabled = STATE.isSubmitting || filled < 1 || daysCount < 1;
+    btnText.textContent = daysCount > 0 ? `Kirim Amal (${daysCount} Hari)` : 'Kirim Amal Yaumi';
+    if (daysCount < 1) {
+      note.style.opacity = '1';
+      note.textContent = 'Pilih minimal 1 tanggal pada kalender di atas.';
+    } else if (filled < 1) {
+      note.style.opacity = '1';
+      note.textContent = 'Pilih minimal 1 amal untuk dikirim.';
+    } else {
+      note.style.opacity = '0';
+    }
+  } else {
+    btn.disabled = STATE.isSubmitting || filled < 1;
+    btnText.textContent = 'Kirim Amal Yaumi';
+    note.style.opacity = filled >= 1 ? '0' : '1';
+    note.textContent = 'Pilih minimal 1 amal untuk dikirim.';
+  }
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -592,6 +871,8 @@ function callGasJsonp(url, timeoutMs = 20000) {
 // ──────────────────────────────────────────────────────────────
 
 async function submitData() {
+  if (STATE.isSubmitting) return;
+
   if (CONFIG.GAS_URL === 'PASTE_GAS_URL_DISINI') {
     toast('⚠️ GAS URL belum diisi!', 'err', 5000);
     return;
@@ -607,7 +888,22 @@ async function submitData() {
     return;
   }
 
-  const tgl = formatTanggal(STATE.tanggal);
+  const isMulti = STATE.dateMode === 'multi';
+  let targetDays = [];
+  let tgl = formatTanggal(STATE.tanggal);
+
+  if (isMulti) {
+    if (STATE.selectedDays.length < 1) {
+      toast('⚠️ Pilih minimal 1 tanggal terlebih dahulu.', 'warn');
+      return;
+    }
+    targetDays = [...STATE.selectedDays].sort((a, b) => a - b);
+    const now = today();
+    const firstDate = new Date(now.getFullYear(), now.getMonth(), targetDays[0]);
+    tgl = formatTanggal(firstDate);
+  } else {
+    targetDays = [tgl.day];
+  }
 
   // Hanya kirim amal yang sudah diisi (Mode Pilihan mungkin tidak semua)
   // Format nilai sesuai aturan Data Validation (dropdown) spreadsheet sekolah
@@ -625,15 +921,24 @@ async function submitData() {
     hari:           tgl.hari,
     bulan:          tgl.bulan,
     tahun:          tgl.tahun,
-    day:            tgl.day,
+    day:            targetDays[0],
+    days:           targetDays,
     spreadsheetIds: CONFIG.SPREADSHEET_IDS,
     answers:        answersToSend,
   };
 
   const jumlahAmal = Object.keys(answersToSend).length;
+  const subLabel = targetDays.length > 1
+    ? `${STATE.guru} — ${targetDays.length} hari (${tgl.bulan} ${tgl.tahun})`
+    : `${STATE.guru} — ${tgl.hari}, ${tgl.short}`;
+
+  STATE.isSubmitting = true;
+  updateSubmitBtn();
   showLoading(
-    `Mengirim ${jumlahAmal} amal ke spreadsheet…`,
-    `${STATE.guru} — ${tgl.hari}, ${tgl.short}`
+    targetDays.length > 1
+      ? `Mengirim ${jumlahAmal} amal untuk ${targetDays.length} hari…`
+      : `Mengirim ${jumlahAmal} amal ke spreadsheet…`,
+    subLabel
   );
 
   try {
@@ -646,19 +951,92 @@ async function submitData() {
       + '?action=submit'
       + '&payload=' + encodeURIComponent(JSON.stringify(payload));
 
-    const json = await callGasJsonp(url);
-    hideLoading();
+    const json = await callGasJsonp(url, targetDays.length > 5 ? 45000 : 20000);
 
-    if (json.status === 'ok') {
-      showPageSukses(json, tgl, jumlahAmal);
-    } else {
+    if (json.status !== 'ok') {
+      hideLoading();
       toast(`❌ GAS: ${json.message || 'Terjadi kesalahan.'}`, 'err', 7000);
+      return;
     }
+
+    // Cek apakah GAS yang sedang aktif sudah mendukung batch `days[]` (v2.5)
+    // atau masih GAS versi lama (v2.2) yang hanya menulis `day` pertama (targetDays[0])
+    const gasHandledBatch = json.detail && json.detail.daysCount === targetDays.length;
+    let usedLegacyFallback = false;
+
+    if (targetDays.length > 1 && !gasHandledBatch) {
+      usedLegacyFallback = true;
+      const remaining = targetDays.slice(1);
+      const succeededDays = [targetDays[0]];
+      const failedDays = [];
+      const chunkSize = 2;
+
+      for (let i = 0; i < remaining.length; i += chunkSize) {
+        const chunk = remaining.slice(i, i + chunkSize);
+        showLoading(
+          `Mengirim sisa ${remaining.length} hari (${succeededDays.length}/${targetDays.length})…`,
+          `Tanggal ${chunk.join(', ')} ${tgl.bulan} ${tgl.tahun}`
+        );
+
+        const results = await Promise.allSettled(
+          chunk.map(dayNum => {
+            const dObj = formatTanggal(new Date(tgl.tahun, today().getMonth(), dayNum));
+            const singlePayload = {
+              guru:           STATE.guru,
+              tanggal:        dObj.iso,
+              hari:           dObj.hari,
+              bulan:          dObj.bulan,
+              tahun:          dObj.tahun,
+              day:            dayNum,
+              spreadsheetIds: CONFIG.SPREADSHEET_IDS,
+              answers:        answersToSend,
+            };
+            const singleUrl = CONFIG.GAS_URL
+              + '?action=submit'
+              + '&payload=' + encodeURIComponent(JSON.stringify(singlePayload));
+            return callGasJsonp(singleUrl, 25000).then(res => ({ dayNum, res }));
+          })
+        );
+
+        results.forEach((r, idx) => {
+          const dayNum = chunk[idx];
+          if (r.status === 'fulfilled' && r.value.res && r.value.res.status === 'ok') {
+            succeededDays.push(dayNum);
+          } else {
+            failedDays.push(dayNum);
+          }
+        });
+      }
+
+      hideLoading();
+
+      if (failedDays.length > 0) {
+        toast(`⚠️ Sebagian gagal: tgl ${failedDays.join(', ')}. Berhasil: ${succeededDays.length} hari.`, 'warn', 8000);
+      }
+      showPageSukses(
+        {
+          ...json,
+          message: `${succeededDays.length} hari diproses (tgl ${formatDayList(succeededDays)}).` +
+            (failedDays.length ? `\nGagal: tgl ${failedDays.join(', ')}.` : '') +
+            `\nInfo: GAS di script.google.com masih versi lama — perbarui deployment gas-script.js ke v2.5 agar pengisian banyak hari selesai dalam 1 klik.`,
+        },
+        tgl,
+        jumlahAmal,
+        succeededDays
+      );
+      return;
+    }
+
+    hideLoading();
+    showPageSukses(json, tgl, jumlahAmal, targetDays);
 
   } catch (err) {
     hideLoading();
     console.error('[Submit error]', err);
     toast(`❌ ${err.message}`, 'err', 7000);
+  } finally {
+    STATE.isSubmitting = false;
+    updateSubmitBtn();
   }
 }
 
@@ -667,26 +1045,35 @@ async function submitData() {
 // ✅  PAGE 3 — SUKSES
 // ──────────────────────────────────────────────────────────────
 
-function showPageSukses(gasResult, tgl, jumlahAmal) {
-  document.getElementById('sukses-sub').textContent =
-    `${jumlahAmal} amal yaumi ${tgl.hari}, ${tgl.short} berhasil dicatat.`;
+function showPageSukses(gasResult, tgl, jumlahAmal, targetDays = [tgl.day]) {
+  const isMulti = targetDays.length > 1;
+  document.getElementById('sukses-sub').textContent = isMulti
+    ? `${jumlahAmal} amal yaumi untuk ${targetDays.length} hari (${tgl.bulan} ${tgl.tahun}) berhasil dicatat.`
+    : `${jumlahAmal} amal yaumi ${tgl.hari}, ${tgl.short} berhasil dicatat.`;
 
   const amalSummary = AMAL_LIST
     .filter(a => STATE.answers[a.id])  // hanya yang dikirim
     .map(a => {
       const val  = STATE.answers[a.id];
       const icon = val === 'Y' ? '✅' : '❌';
-      return `${icon} ${a.nama}: <strong>${val === 'Y' ? 'Ya' : 'Tidak'}</strong>`;
+      return `${icon} ${escapeHtml(a.nama)}: <strong>${val === 'Y' ? 'Ya' : 'Tidak'}</strong>`;
     }).join('<br>');
 
   const skipped = AMAL_LIST.filter(a => !STATE.answers[a.id]);
   const skipHtml = skipped.length
-    ? `<br><br><span style="color:var(--txt-3)">⏭️ Dilewati: ${skipped.map(a => a.nama).join(', ')}</span>`
+    ? `<br><br><span style="color:var(--txt-3)">⏭️ Dilewati: ${skipped.map(a => escapeHtml(a.nama)).join(', ')}</span>`
+    : '';
+
+  const tanggalSummary = isMulti
+    ? `<div style="margin-bottom:6px;color:var(--txt)">📅 <strong>${targetDays.length} hari:</strong> tgl ${escapeHtml(formatDayList(targetDays))} ${escapeHtml(tgl.bulan)} ${tgl.tahun}</div>`
+    : '';
+
+  const gasMsgHtml = gasResult.message
+    ? `<br><br><small style="color:var(--txt-3)">${escapeHtml(gasResult.message).replace(/\n/g, '<br>')}</small>`
     : '';
 
   document.getElementById('sukses-detail').innerHTML =
-    `<strong style="color:var(--gold-2)">${STATE.guru}</strong><br>${amalSummary}${skipHtml}` +
-    (gasResult.message ? `<br><br><small style="color:var(--txt-3)">${gasResult.message}</small>` : '');
+    `<strong style="color:var(--gold-2)">${escapeHtml(STATE.guru)}</strong><br>${tanggalSummary}${amalSummary}${skipHtml}${gasMsgHtml}`;
 
   goTo('page-sukses');
 }
@@ -696,7 +1083,7 @@ function showPageSukses(gasResult, tgl, jumlahAmal) {
 // ──────────────────────────────────────────────────────────────
 
 function initTheme() {
-  const saved = localStorage.getItem('amal_theme') || 'dark';
+  const saved = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
   applyTheme(saved);
 
   document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
@@ -710,7 +1097,7 @@ function initTheme() {
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('amal_theme', theme);
+  localStorage.setItem(STORAGE_KEYS.THEME, theme);
   const iconText = theme === 'dark' ? '🌙' : '☀️';
   document.querySelectorAll('.theme-icon').forEach(icon => {
     icon.textContent = iconText;
@@ -761,6 +1148,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     setDate(new Date(+parts[0], +parts[1]-1, +parts[2]));
   });
 
+  /* Mode tanggal (1 Hari vs Banyak Hari) */
+  document.getElementById('mode-single-btn').addEventListener('click', () => setDateMode('single'));
+  document.getElementById('mode-multi-btn').addEventListener('click',  () => setDateMode('multi'));
+
+  /* Kontrol Mode Banyak Hari */
+  document.getElementById('btn-multi-range').addEventListener('click', () => {
+    STATE.rangeMode = !STATE.rangeMode;
+    STATE.rangeAnchor = null;
+    renderMultiCalendar();
+  });
+  document.getElementById('btn-multi-7days').addEventListener('click', () => {
+    const maxDay = today().getDate();
+    const start = Math.max(1, maxDay - 6);
+    STATE.rangeMode = false;
+    STATE.rangeAnchor = null;
+    STATE.selectedDays = [];
+    for (let d = start; d <= maxDay; d++) STATE.selectedDays.push(d);
+    renderMultiCalendar();
+    updateSubmitBtn();
+  });
+  document.getElementById('btn-multi-all').addEventListener('click', () => {
+    const maxDay = today().getDate();
+    STATE.rangeMode = false;
+    STATE.rangeAnchor = null;
+    STATE.selectedDays = [];
+    for (let d = 1; d <= maxDay; d++) STATE.selectedDays.push(d);
+    renderMultiCalendar();
+    updateSubmitBtn();
+  });
+  document.getElementById('btn-multi-clear').addEventListener('click', () => {
+    STATE.rangeMode = false;
+    STATE.rangeAnchor = null;
+    STATE.selectedDays = [];
+    renderMultiCalendar();
+    updateSubmitBtn();
+  });
+
+  /* Tombol cepat Semua Ya */
+  document.getElementById('btn-all-ya').addEventListener('click', selectAllYa);
+
   /* Submit */
   document.getElementById('btn-submit').addEventListener('click', submitData);
 
@@ -774,6 +1201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btn-ganti-guru').addEventListener('click', () => {
     STATE.guru    = '';
     STATE.answers = {};
+    localStorage.removeItem(STORAGE_KEYS.GURU);
     initPageHome();
     goTo('page-home');
   });
