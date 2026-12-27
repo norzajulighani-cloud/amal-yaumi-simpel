@@ -951,14 +951,84 @@ async function submitData() {
       + '?action=submit'
       + '&payload=' + encodeURIComponent(JSON.stringify(payload));
 
-    const json = await callGasJsonp(url, targetDays.length > 5 ? 30000 : 20000);
-    hideLoading();
+    const json = await callGasJsonp(url, targetDays.length > 5 ? 45000 : 20000);
 
-    if (json.status === 'ok') {
-      showPageSukses(json, tgl, jumlahAmal, targetDays);
-    } else {
+    if (json.status !== 'ok') {
+      hideLoading();
       toast(`❌ GAS: ${json.message || 'Terjadi kesalahan.'}`, 'err', 7000);
+      return;
     }
+
+    // Cek apakah GAS yang sedang aktif sudah mendukung batch `days[]` (v2.5)
+    // atau masih GAS versi lama (v2.2) yang hanya menulis `day` pertama (targetDays[0])
+    const gasHandledBatch = json.detail && json.detail.daysCount === targetDays.length;
+    let usedLegacyFallback = false;
+
+    if (targetDays.length > 1 && !gasHandledBatch) {
+      usedLegacyFallback = true;
+      const remaining = targetDays.slice(1);
+      const succeededDays = [targetDays[0]];
+      const failedDays = [];
+      const chunkSize = 2;
+
+      for (let i = 0; i < remaining.length; i += chunkSize) {
+        const chunk = remaining.slice(i, i + chunkSize);
+        showLoading(
+          `Mengirim sisa ${remaining.length} hari (${succeededDays.length}/${targetDays.length})…`,
+          `Tanggal ${chunk.join(', ')} ${tgl.bulan} ${tgl.tahun}`
+        );
+
+        const results = await Promise.allSettled(
+          chunk.map(dayNum => {
+            const dObj = formatTanggal(new Date(tgl.tahun, today().getMonth(), dayNum));
+            const singlePayload = {
+              guru:           STATE.guru,
+              tanggal:        dObj.iso,
+              hari:           dObj.hari,
+              bulan:          dObj.bulan,
+              tahun:          dObj.tahun,
+              day:            dayNum,
+              spreadsheetIds: CONFIG.SPREADSHEET_IDS,
+              answers:        answersToSend,
+            };
+            const singleUrl = CONFIG.GAS_URL
+              + '?action=submit'
+              + '&payload=' + encodeURIComponent(JSON.stringify(singlePayload));
+            return callGasJsonp(singleUrl, 25000).then(res => ({ dayNum, res }));
+          })
+        );
+
+        results.forEach((r, idx) => {
+          const dayNum = chunk[idx];
+          if (r.status === 'fulfilled' && r.value.res && r.value.res.status === 'ok') {
+            succeededDays.push(dayNum);
+          } else {
+            failedDays.push(dayNum);
+          }
+        });
+      }
+
+      hideLoading();
+
+      if (failedDays.length > 0) {
+        toast(`⚠️ Sebagian gagal: tgl ${failedDays.join(', ')}. Berhasil: ${succeededDays.length} hari.`, 'warn', 8000);
+      }
+      showPageSukses(
+        {
+          ...json,
+          message: `${succeededDays.length} hari diproses (tgl ${formatDayList(succeededDays)}).` +
+            (failedDays.length ? `\nGagal: tgl ${failedDays.join(', ')}.` : '') +
+            `\nInfo: GAS di script.google.com masih versi lama — perbarui deployment gas-script.js ke v2.5 agar pengisian banyak hari selesai dalam 1 klik.`,
+        },
+        tgl,
+        jumlahAmal,
+        succeededDays
+      );
+      return;
+    }
+
+    hideLoading();
+    showPageSukses(json, tgl, jumlahAmal, targetDays);
 
   } catch (err) {
     hideLoading();
